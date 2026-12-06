@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#140d12">
+<meta name="description" content="Obrolan berdua yang bekerja tanpa internet. Semua pesan tersimpan di perangkatmu.">
+<title>Sisi Riyad — Obrolan Berdua</title>
+<style>
+  :root{
+    --bg:#140d12;
+    --panel:#1d141a;
+    --line:#2c1f28;
+    --txt:#f7ebf1;
+    --muted:#a98c9a;
+    --rose:#f472b6;
+    --rose-deep:#e0568f;
+    --ink:#2a0d1a;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    color:var(--txt);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;
+    -webkit-font-smoothing:antialiased;
+    background:
+      radial-gradient(900px 520px at 50% -12%, #3a2231 0%, rgba(20,13,18,0) 65%),
+      var(--bg);
+    background-attachment:fixed;
+  }
+  .app{
+    display:flex;
+    flex-direction:column;
+    height:100dvh;
+    max-width:640px;
+    margin:0 auto;
+    border-left:1px solid rgba(255,255,255,.04);
+    border-right:1px solid rgba(255,255,255,.04);
+  }
+
+  /* ---------- Header ---------- */
+  header{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    padding:14px 16px calc(14px + env(safe-area-inset-top)) 16px;
+    border-bottom:1px solid var(--line);
+    background:rgba(20,13,18,.72);
+    backdrop-filter:blur(14px);
+    position:sticky;
+    top:0;
+    z-index:5;
+  }
+  .logo{
+    width:42px;height:42px;flex:0 0 42px;
+    display:grid;place-items:center;
+    border-radius:14px;
+    background:linear-gradient(140deg,#f472b6,#b7246a);
+    box-shadow:0 6px 22px -8px rgba(244,114,182,.8);
+  }
+  .logo svg{width:22px;height:22px;fill:#2a0d1a}
+  .who{flex:1;min-width:0}
+  .who h1{
+    margin:0;
+    font-size:16px;
+    font-weight:650;
+    letter-spacing:.1px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .who p{
+    margin:2px 0 0;
+    font-size:11.5px;
+    color:var(--muted);
+    display:flex;align-items:center;gap:5px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .dot{
+    width:6px;height:6px;border-radius:50%;
+    background:#7ee2a8;
+    flex:0 0 6px;
+    box-shadow:0 0 0 3px rgba(126,226,168,.14);
+  }
+  .icon-btn{
+    width:38px;height:38px;flex:0 0 38px;
+    display:grid;place-items:center;
+    border-radius:12px;
+    border:1px solid var(--line);
+    background:#231820;
+    color:var(--txt);
+    cursor:pointer;
+    transition:background .15s,transform .1s;
+  }
+  .icon-btn:hover{background:#2c1f28}
+  .icon-btn:active{transform:scale(.95)}
+  .icon-btn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+
+  /* ---------- Chat ---------- */
+  .chat{
+    flex:1;
+    overflow-y:auto;
+    padding:16px 16px 8px;
+    display:flex;
+    flex-direction:column;
+    gap:4px;
+    scroll-behavior:smooth;
+    overscroll-behavior:contain;
+  }
+  .day{
+    display:flex;align-items:center;gap:10px;
+    margin:16px 2px 10px;
+    font-size:11px;
+    letter-spacing:.4px;
+    text-transform:uppercase;
+    color:var(--muted);
+  }
+  .day::before,.day::after{content:"";height:1px;flex:1;background:var(--line)}
+
+  .msg{display:flex;margin:3px 0;animation:pop .18s ease-out}
+  .msg.me{justify-content:flex-end}
+  @keyframes pop{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+  .bubble{
+    max-width:80%;
+    padding:9px 13px 7px;
+    border-radius:18px;
+    font-size:14.8px;
+    line-height:1.46;
+    white-space:pre-wrap;
+    overflow-wrap:anywhere;
+    cursor:pointer;
+    user-select:none;
+    -webkit-user-select:none;
+    -webkit-touch-callout:none;
+  }
+  .me .bubble{
+    background:linear-gradient(135deg,#f779ba,#e0568f);
+    color:var(--ink);
+    border-bottom-right-radius:6px;
+    font-weight:450;
+  }
+  .dia .bubble{
+    background:#241a20;
+    border:1px solid var(--line);
+    border-bottom-left-radius:6px;
+  }
+  .bubble time{
+    display:block;
+    margin-top:3px;
+    font-size:10px;
+    opacity:.62;
+    text-align:right;
+    letter-spacing:.3px;
+  }
+
+  .empty{
+    margin:auto;
+    text-align:center;
+    padding:32px 24px;
+    color:var(--muted);
+  }
+  .empty .big{font-size:40px;margin-bottom:10px;opacity:.9}
+  .empty h2{margin:0 0 6px;font-size:16px;color:var(--txt);font-weight:600}
+  .empty p{margin:0;font-size:13px;line-height:1.6}
+
+  /* ---------- Composer ---------- */
+  .composer{
+    display:flex;
+    align-items:flex-end;
+    gap:9px;
+    padding:10px 12px calc(12px + env(safe-area-inset-bottom)) 12px;
+    border-top:1px solid var(--line);
+    background:rgba(20,13,18,.85);
+    backdrop-filter:blur(14px);
+  }
+  .as{
+    flex:0 0 auto;
+    height:42px;
+    display:flex;align-items:center;gap:6px;
+    padding:0 11px;
+    border-radius:14px;
+    border:1px solid var(--line);
+    background:#231820;
+    color:var(--muted);
+    font-size:12px;
+    font-weight:600;
+    cursor:pointer;
+    white-space:nowrap;
+    max-width:34vw;
+    overflow:hidden;
+  }
+  .as b{color:var(--rose);font-weight:650;overflow:hidden;text-overflow:ellipsis}
+  textarea{
+    flex:1;
+    min-height:42px;
+    max-height:132px;
+    resize:none;
+    padding:11px 14px;
+    border-radius:20px;
+    border:1px solid var(--line);
+    background:#1d141a;
+    color:var(--txt);
+    font:inherit;
+    font-size:15px;
+    line-height:1.4;
+    outline:none;
+    transition:border-color .15s;
+  }
+  textarea:focus{border-color:#4a3140}
+  textarea::placeholder{color:#7d6673}
+  .send{
+    flex:0 0 42px;
+    width:42px;height:42px;
+    border:none;
+    border-radius:50%;
+    display:grid;place-items:center;
+    background:linear-gradient(135deg,#f779ba,#d84d86);
+    color:#2a0d1a;
+    cursor:pointer;
+    box-shadow:0 6px 18px -8px rgba(244,114,182,.9);
+    transition:transform .1s,opacity .15s;
+  }
+  .send:active{transform:scale(.93)}
+  .send:disabled{opacity:.45;cursor:default;box-shadow:none}
+  .send svg{width:19px;height:19px;fill:currentColor}
+
+  /* ---------- Sheets ---------- */
+  .overlay{
+    position:fixed;inset:0;
+    background:rgba(8,4,7,.72);
+    backdrop-filter:blur(3px);
+    display:flex;
+    align-items:flex-end;
+    justify-content:center;
+    z-index:50;
+    padding:0;
+  }
+  .overlay[hidden]{display:none}
+  .sheet{
+    width:100%;
+    max-width:640px;
+    background:#1a1117;
+    border:1px solid var(--line);
+    border-bottom:none;
+    border-radius:22px 22px 0 0;
+    padding:20px 18px calc(22px + env(safe-area-inset-bottom));
+    max-height:92dvh;
+    overflow-y:auto;
+    animation:slide .22s ease-out;
+  }
+  @keyframes slide{from{transform:translateY(18px);opacity:.6}to{transform:none;opacity:1}}
+  .sheet h2{margin:0 0 4px;font-size:17px;font-weight:650}
+  .sheet .lead{margin:0 0 18px;font-size:12.5px;color:var(--muted);line-height:1.6}
+  .field{margin-bottom:13px}
+  .field label{display:block;font-size:11.5px;letter-spacing:.4px;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+  .field input{
+    width:100%;
+    padding:11px 13px;
+    border-radius:13px;
+    border:1px solid var(--line);
+    background:#221820;
+    color:var(--txt);
+    font:inherit;font-size:14.5px;
+    outline:none;
+  }
+  .field input:focus{border-color:#4a3140}
+  input[type="date"]{color-scheme:dark}
+  .btn{
+    display:flex;align-items:center;justify-content:center;gap:8px;
+    width:100%;
+    padding:12px 14px;
+    margin-top:8px;
+    border-radius:14px;
+    border:1px solid var(--line);
+    background:#241a21;
+    color:var(--txt);
+    font:inherit;font-size:14px;font-weight:600;
+    cursor:pointer;
+    transition:background .15s;
+  }
+  .btn:hover{background:#2c1f28}
+  .btn.primary{
+    border:none;
+    background:linear-gradient(135deg,#f779ba,#d84d86);
+    color:#2a0d1a;
+  }
+  .btn.danger{color:#ff9db4;border-color:#4a2531;background:#26151c}
+  .btn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+  .row{display:flex;gap:9px}
+  .row .btn{margin-top:0}
+  .hint{margin:14px 0 0;font-size:11.5px;color:#7d6673;line-height:1.65;text-align:center}
+
+  .toast{
+    position:fixed;
+    left:50%;bottom:calc(84px + env(safe-area-inset-bottom));
+    transform:translate(-50%,10px);
+    background:#2c1f28;
+    border:1px solid #4a3140;
+    color:var(--txt);
+    font-size:12.5px;
+    padding:9px 15px;
+    border-radius:999px;
+    opacity:0;
+    pointer-events:none;
+    transition:opacity .2s,transform .2s;
+    z-index:80;
+    max-width:82vw;
+    text-align:center;
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="logo" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.3-9A5.3 5.3 0 0 1 12 6.1 5.3 5.3 0 0 1 21.3 12C19.5 16.4 12 21 12 21z"/></svg>
+    </div>
+    <div class="who">
+      <h1 id="title">Sisi Riyad</h1>
+      <p><span class="dot" aria-hidden="true"></span><span id="subtitle">Luring · tersimpan di perangkat ini</span></p>
+    </div>
+    <button class="icon-btn" id="btnSettings" type="button" aria-label="Pengaturan">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+    </button>
+  </header>
+
+  <main class="chat" id="chat" aria-live="polite"></main>
+
+  <form class="composer" id="composer" autocomplete="off">
+    <button class="as" id="asBtn" type="button" title="Ganti siapa yang sedang menulis">
+      <span>tulis sebagai</span><b id="asName">Aku</b>
+    </button>
+    <textarea id="input" rows="1" placeholder="Tulis pesan…" aria-label="Pesan"></textarea>
+    <button class="send" id="sendBtn" type="submit" aria-label="Kirim" disabled>
+      <svg viewBox="0 0 24 24"><path d="M3.4 20.4 21 12 3.4 3.6 3.4 10l12 2-12 2z"/></svg>
+    </button>
+  </form>
+</div>
+
+<input type="file" id="fileInput" accept=".json,application/json" hidden>
+
+<!-- Pengaturan -->
+<div class="overlay" id="settings" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <h2 id="settingsTitle">Pengaturan</h2>
+    <p class="lead">Semua data hanya ada di perangkat ini. Tidak ada server, tidak perlu internet.</p>
+
+    <div class="field">
+      <label for="meInput">Namamu</label>
+      <input id="meInput" type="text" maxlength="24" placeholder="Aku">
+    </div>
+    <div class="field">
+      <label for="youInput">Nama pasangan</label>
+      <input id="youInput" type="text" maxlength="24" placeholder="Dia">
+    </div>
+    <div class="field">
+      <label for="sinceInput">Tanggal jadian (opsional)</label>
+      <input id="sinceInput" type="date">
+    </div>
+
+    <button class="btn primary" id="saveProfile" type="button">Simpan perubahan</button>
+
+    <div class="row" style="margin-top:9px">
+      <button class="btn" id="btnExport" type="button">
+        <svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+        Ekspor chat
+      </button>
+      <button class="btn" id="btnImport" type="button">
+        <svg viewBox="0 0 24 24"><path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 21h14"/></svg>
+        Impor chat
+      </button>
+    </div>
+
+    <button class="btn danger" id="btnClear" type="button" style="margin-top:9px">Hapus semua pesan</button>
+    <button class="btn" id="btnCloseSettings" type="button" style="margin-top:9px">Tutup</button>
+
+    <p class="hint">Ekspor menghasilkan satu file berisi seluruh percakapan. Kirim file itu ke pasanganmu, lalu dia menekan Impor — pesannya akan tergabung tanpa duplikat.</p>
+  </div>
+</div>
+
+<!-- Setup awal -->
+<div class="overlay" id="setup" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="setupTitle">
+    <h2 id="setupTitle">Mulai obrolan berdua</h2>
+    <p class="lead">Isi nama kalian dulu. Setelah itu aplikasi bisa dipakai sepenuhnya tanpa internet.</p>
+    <div class="field">
+      <label for="setupMe">Namamu</label>
+      <input id="setupMe" type="text" maxlength="24" placeholder="Aku">
+    </div>
+    <div class="field">
+      <label for="setupYou">Nama pasangan</label>
+      <input id="setupYou" type="text" maxlength="24" placeholder="Dia">
+    </div>
+    <div class="field">
+      <label for="setupSince">Tanggal jadian (opsional)</label>
+      <input id="setupSince" type="date">
+    </div>
+    <button class="btn primary" id="setupGo" type="button">Mulai</button>
+    <p class="hint">Pesan disimpan otomatis di perangkat ini. Tidak ada yang terkirim ke mana pun.</p>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  var KEY = "sisi-riyad-v1";
+  var DAY = 86400000;
+
+  var state = load();
+  var asWhom = "me";
+  var toastTimer = null;
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  var el = {
+    chat: $("chat"),
+    title: $("title"),
+    subtitle: $("subtitle"),
+    composer: $("composer"),
+    input: $("input"),
+    sendBtn: $("sendBtn"),
+    asBtn: $("asBtn"),
+    asName: $("asName"),
+    settings: $("settings"),
+    setup: $("setup"),
+    fileInput: $("fileInput"),
+    meInput: $("meInput"),
+    youInput: $("youInput"),
+    sinceInput: $("sinceInput"),
+    toast: $("toast")
+  };
+
+  /* ---------------- penyimpanan ---------------- */
+
+  function emptyState() {
+    return { profile: { me: "Aku", you: "Dia", since: "" }, messages: [] };
+  }
+
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (!raw) return emptyState();
+      var data = JSON.parse(raw);
+      var base = emptyState();
+      var p = data && data.profile ? data.profile : {};
+      return {
+        profile: {
+          me: clean(p.me, base.profile.me),
+          you: clean(p.you, base.profile.you),
+          since: typeof p.since === "string" ? p.since : ""
+        },
+        messages: Array.isArray(data && data.messages) ? data.messages.filter(isMessage) : []
+      };
+    } catch (err) {
+      return emptyState();
+    }
+  }
+
+  function clean(value, fallback) {
+    var v = typeof value === "string" ? value.trim() : "";
+    return v ? v.slice(0, 24) : fallback;
+  }
+
+  function isMessage(m) {
+    return m && typeof m.text === "string" && m.text.length > 0 && m.ts;
+  }
+
+  function save() {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(state));
+    } catch (err) {
+      showToast("Penyimpanan penuh — coba hapus sebagian pesan.");
+    }
+  }
+
+  /* ---------------- tampilan ---------------- */
+
+  function dayKey(ts) {
+    var d = new Date(ts);
+    return d.getFullYear() + "-" + d.getMonth() + "-" + d.getDate();
+  }
+
+  function dayLabel(ts) {
+    var d = new Date(ts);
+    var today = new Date();
+    var y = new Date();
+    y.setDate(today.getDate() - 1);
+    if (dayKey(d.getTime()) === dayKey(today.getTime())) return "Hari ini";
+    if (dayKey(d.getTime()) === dayKey(y.getTime())) return "Kemarin";
+    return d.toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  }
+
+  function timeLabel(ts) {
+    return new Date(ts).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
+  }
+
+  function bubbleEl(m) {
+    var wrap = document.createElement("div");
+    wrap.className = "msg " + (m.from === "you" ? "dia" : "me");
+
+    var bubble = document.createElement("div");
+    bubble.className = "bubble";
+    bubble.setAttribute("role", "button");
+    bubble.setAttribute("tabindex", "0");
+    bubble.title = "Tahan untuk menghapus";
+
+    var text = document.createElement("span");
+    text.textContent = m.text;
+
+    var time = document.createElement("time");
+    time.textContent = timeLabel(m.ts);
+
+    bubble.appendChild(text);
+    bubble.appendChild(time);
+
+    var holdTimer = null;
+
+    var startHold = function () {
+      clearTimeout(holdTimer);
+      holdTimer = setTimeout(function () {
+        if (confirm("Hapus pesan ini?")) removeMessage(m.id);
+      }, 550);
+    };
+    var endHold = function () { clearTimeout(holdTimer); };
+
+    bubble.addEventListener("pointerdown", startHold);
+    bubble.addEventListener("pointerup", endHold);
+    bubble.addEventListener("pointercancel", endHold);
+    bubble.addEventListener("pointerleave", endHold);
+    bubble.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        if (confirm("Hapus pesan ini?")) removeMessage(m.id);
+      }
+    });
+
+    wrap.appendChild(bubble);
+    return wrap;
+  }
+
+  function emptyEl() {
+    var box = document.createElement("div");
+    box.className = "empty";
+    var big = document.createElement("div");
+    big.className = "big";
+    big.textContent = "\u2764";
+    var h = document.createElement("h2");
+    h.textContent = "Belum ada pesan";
+    var p = document.createElement("p");
+    p.textContent = "Tulis pesan pertama. Semuanya tersimpan di perangkat ini, jadi tetap bisa dibaca kapan saja tanpa internet.";
+    box.appendChild(big);
+    box.appendChild(h);
+    box.appendChild(p);
+    return box;
+  }
+
+  function render() {
+    var nearBottom = el.chat.scrollHeight - el.chat.scrollTop - el.chat.clientHeight < 120;
+
+    el.chat.textContent = "";
+
+    var sorted = state.messages.slice().sort(function (a, b) { return a.ts - b.ts; });
+
+    if (!sorted.length) {
+      el.chat.appendChild(emptyEl());
+    } else {
+      var lastDay = "";
+      sorted.forEach(function (m) {
+        var d = dayKey(m.ts);
+        if (d !== lastDay) {
+          lastDay = d;
+          var sep = document.createElement("div");
+          sep.className = "day";
+          sep.textContent = dayLabel(m.ts);
+          el.chat.appendChild(sep);
+        }
+        el.chat.appendChild(bubbleEl(m));
+      });
+    }
+
+    renderHeader();
+    renderAs();
+    if (nearBottom) el.chat.scrollTop = el.chat.scrollHeight;
+  }
+
+  function renderHeader() {
+    el.title.textContent = state.profile.me + " & " + state.profile.you;
+
+    var bits = [];
+    if (state.profile.since) {
+      var start = new Date(state.profile.since + "T00:00:00");
+      if (!isNaN(start.getTime())) {
+        var days = Math.floor((Date.now() - start.getTime()) / DAY) + 1;
+        if (days > 0) bits.push("Bersama " + days + " hari");
+      }
+    }
+    bits.push("Luring \u00b7 tersimpan di perangkat ini");
+    el.subtitle.textContent = bits.join(" \u00b7 ");
+  }
+
+  function renderAs() {
+    el.asName.textContent = asWhom === "you" ? state.profile.you : state.profile.me;
+    el.asBtn.title = asWhom === "you"
+      ? "Sedang mencatat pesan dari " + state.profile.you + " \u2014 tekan untuk menulis sebagai dirimu"
+      : "Sedang menulis sebagai dirimu \u2014 tekan untuk mencatat pesan dari " + state.profile.you;
+  }
+
+  function showToast(text) {
+    el.toast.textContent = text;
+    el.toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.toast.classList.remove("show"); }, 2600);
+  }
+
+  /* ---------------- aksi ---------------- */
+
+  function addMessage(from, text) {
+    var body = String(text || "").trim().slice(0, 4000);
+    if (!body) return false;
+    state.messages.push({
+      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
+      from: from === "you" ? "you" : "me",
+      ts: Date.now(),
+      text: body
+    });
+    save();
+    render();
+    el.chat.scrollTop = el.chat.scrollHeight;
+    return true;
+  }
+
+  function removeMessage(id) {
+    state.messages = state.messages.filter(function (m) { return m.id !== id; });
+    save();
+    render();
+    showToast("Pesan dihapus");
+  }
+
+  function submit() {
+    if (addMessage(asWhom, el.input.value)) {
+      el.input.value = "";
+      autosize();
+      el.sendBtn.disabled = true;
+      el.input.focus();
+    }
+  }
+
+  function autosize() {
+    el.input.style.height = "auto";
+    el.input.style.height = Math.min(el.input.scrollHeight, 132) + "px";
+    el.sendBtn.disabled = !el.input.value.trim();
+  }
+
+  function openSettings() {
+    el.meInput.value = state.profile.me;
+    el.youInput.value = state.profile.you;
+    el.sinceInput.value = state.profile.since || "";
+    el.settings.hidden = false;
+  }
+
+  function closeSettings() {
+    el.settings.hidden = true;
+    el.input.focus();
+  }
+
+  function exportChat() {
+    if (!state.messages.length) {
+      showToast("Belum ada pesan untuk diekspor");
+      return;
+    }
+    var payload = {
+      app: "sisi-riyad",
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      profile: state.profile,
+      messages: state.messages.slice().sort(function (a, b) { return a.ts - b.ts; })
+    };
+    var blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    var stamp = new Date().toISOString().slice(0, 10);
+    a.href = url;
+    a.download = "chat-" + state.profile.me.toLowerCase().replace(/\s+/g, "-") + "-" + stamp + ".sisi.json";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 3000);
+    showToast("File chat dibuat \u2014 kirim ke pasanganmu");
+  }
+
+  function importFile(file) {
+    var reader = new FileReader();
+    reader.onload = function () {
+      var data;
+      try {
+        data = JSON.parse(String(reader.result));
+      } catch (err) {
+        showToast("File tidak bisa dibaca");
+        return;
+      }
+      var incoming = Array.isArray(data && data.messages) ? data.messages : [];
+      if (!incoming.length) {
+        showToast("Tidak ada pesan di file itu");
+        return;
+      }
+
+      var known = {};
+      state.messages.forEach(function (m) { known[m.id] = true; });
+
+      var added = 0;
+      incoming.forEach(function (m) {
+        if (!isMessage(m)) return;
+        var id = typeof m.id === "string" && m.id ? m.id : String(m.ts) + "-" + Math.random().toString(36).slice(2, 7);
+        if (known[id]) return;
+        known[id] = true;
+        state.messages.push({
+          id: id,
+          from: m.from === "you" ? "you" : "me",
+          ts: Number(m.ts) || Date.now(),
+          text: String(m.text).slice(0, 4000)
+        });
+        added++;
+      });
+
+      if (!state.profile.since && data.profile && typeof data.profile.since === "string") {
+        state.profile.since = data.profile.since;
+      }
+
+      save();
+      render();
+      el.chat.scrollTop = el.chat.scrollHeight;
+      showToast(added ? added + " pesan baru tergabung" : "Semua pesan sudah ada di sini");
+    };
+    reader.readAsText(file);
+  }
+
+  /* ---------------- event ---------------- */
+
+  el.composer.addEventListener("submit", function (e) {
+    e.preventDefault();
+    submit();
+  });
+
+  el.input.addEventListener("input", autosize);
+
+  el.input.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      submit();
+    }
+  });
+
+  el.asBtn.addEventListener("click", function () {
+    asWhom = asWhom === "me" ? "you" : "me";
+    renderAs();
+    el.input.focus();
+  });
+
+  $("btnSettings").addEventListener("click", openSettings);
+  $("btnCloseSettings").addEventListener("click", closeSettings);
+  el.settings.addEventListener("click", function (e) {
+    if (e.target === el.settings) closeSettings();
+  });
+
+  $("saveProfile").addEventListener("click", function () {
+    state.profile.me = clean(el.meInput.value, "Aku");
+    state.profile.you = clean(el.youInput.value, "Dia");
+    state.profile.since = el.sinceInput.value || "";
+    save();
+    render();
+    closeSettings();
+    showToast("Nama diperbarui");
+  });
+
+  $("btnExport").addEventListener("click", exportChat);
+  $("btnImport").addEventListener("click", function () { el.fileInput.click(); });
+
+  el.fileInput.addEventListener("change", function (e) {
+    var file = e.target.files && e.target.files[0];
+    if (file) importFile(file);
+    e.target.value = "";
+  });
+
+  $("btnClear").addEventListener("click", function () {
+    if (!confirm("Hapus seluruh percakapan di perangkat ini? Tindakan ini tidak bisa dibatalkan.")) return;
+    state.messages = [];
+    save();
+    render();
+    closeSettings();
+    showToast("Semua pesan dihapus");
+  });
+
+  /* setup awal */
+  $("setupGo").addEventListener("click", function () {
+    state.profile.me = clean($("setupMe").value, "Aku");
+    state.profile.you = clean($("setupYou").value, "Dia");
+    state.profile.since = $("setupSince").value || "";
+    save();
+    el.setup.hidden = true;
+    render();
+    el.input.focus();
+    showToast("Siap. Selamat mengobrol berdua.");
+  });
+
+  window.addEventListener("resize", function () {
+    el.chat.scrollTop = el.chat.scrollHeight;
+  });
+
+  /* ---------------- mulai ---------------- */
+
+  var firstRun = !localStorage.getItem(KEY);
+  render();
+  if (firstRun) {
+    el.setup.hidden = false;
+    $("setupMe").focus();
+  } else {
+    el.chat.scrollTop = el.chat.scrollHeight;
+  }
+})();
+</script>
+</body>
+</html>
