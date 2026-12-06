@@ -153,6 +153,11 @@
     </button>
   </div>
 
+  <button class="ghost" id="btnInbox" type="button" hidden style="margin:8px 12px 0">
+    <svg viewBox="0 0 24 24"><path d="M4 5h16v11H8l-4 3z"/><path d="M8 9h8"/></svg>
+    Muat SMS masuk
+  </button>
+
   <form class="composer" id="composer" autocomplete="off">
     <div class="inputwrap">
       <textarea id="input" rows="1" placeholder="Tulis pesan — langsung jadi SMS…" aria-label="Pesan"></textarea>
@@ -305,6 +310,7 @@
     meInput: $("meInput"), youInput: $("youInput"), sinceInput: $("sinceInput"),
     phoneInput: $("phoneInput"), numLabel: $("numLabel"),
     replyBox: $("replyBox"), msgQuote: $("msgQuote"),
+    btnInbox: $("btnInbox"),
     toast: $("toast")
   };
 
@@ -392,7 +398,7 @@
     if (m.from !== "you") {
       var tag = document.createElement("span");
       tag.className = "tag";
-      tag.textContent = "SMS";
+      tag.textContent = m.status === "sent" ? "TERKIRIM" : "SMS";
       time.appendChild(tag);
     }
 
@@ -500,20 +506,45 @@
     return Promise.resolve(false);
   }
 
+  function nativeSms() {
+    var b = window.SisiSms;
+    return b && typeof b.send === "function" ? b : null;
+  }
+
+  /* Di dalam APK: SMS dikirim langsung dari aplikasi ini (tanpa pindah aplikasi).
+     Di browser biasa: pesan diserahkan ke aplikasi SMS lewat tautan sms:. */
   function openSms(text) {
     var body = String(text || "").trim();
-    if (!body) { showToast("Tulis dulu pesannya"); return; }
-    copyText(body);
+    if (!body) { showToast("Tulis dulu pesannya"); return false; }
     var num = (state.profile.phone || "").trim();
+    var app = nativeSms();
+
+    if (app) {
+      var res = "error";
+      try { res = String(app.send(num, body)); } catch (err) { res = "error"; }
+      if (res === "ok") { showToast("Terkirim sebagai SMS · tanpa internet"); return true; }
+      if (res === "noperm") {
+        showToast("Izinkan akses SMS untuk aplikasi ini, lalu tekan kirim lagi");
+        try { app.ask(); } catch (err) { }
+        return false;
+      }
+      if (res === "nonumber") { showToast("Isi nomor pasangan dulu di Atur nomor"); return false; }
+      copyText(body);
+      showToast("SMS gagal terkirim — pesan sudah tersalin, coba lagi");
+      return false;
+    }
+
+    copyText(body);
     try {
       window.location.href = smsHref(body);
     } catch (err) {
       showToast("Aplikasi SMS tidak terbuka — pesan sudah tersalin, tempel di SMS.");
-      return;
+      return false;
     }
     showToast(num
       ? "Tekan kirim di aplikasi SMS. Pesan juga tersalin."
       : "Pilih nomor pasangan di aplikasi SMS. Pesan tersalin.");
+    return false;
   }
 
   /* ---------------- pesan ---------------- */
@@ -545,11 +576,15 @@
   function submit() {
     var text = el.input.value.trim();
     if (!text) return;
-    addMessage("me", text);
+    var msg = addMessage("me", text);
     el.input.value = "";
     autosize();
     el.sendBtn.disabled = true;
-    openSms(text);
+    if (openSms(text) === true && msg) {
+      msg.status = "sent";
+      save();
+      render();
+    }
     el.input.focus();
   }
 
@@ -655,6 +690,63 @@
     });
   }
 
+  /* ---------------- SMS masuk (aplikasi Android) ---------------- */
+
+  function mergePartner(list) {
+    var now = Date.now();
+    var added = 0;
+    (list || []).forEach(function (item) {
+      if (!item) return;
+      var text = String(item.body || "").trim().slice(0, 4000);
+      if (!text) return;
+      var ts = Number(item.date) || now;
+      var dup = state.messages.some(function (m) {
+        return m.from === "you" && m.text === text && Math.abs((m.ts || 0) - ts) < DEDUPE_MS * 2;
+      });
+      if (dup) return;
+      state.messages.push({
+        id: now.toString(36) + Math.random().toString(36).slice(2, 8) + added,
+        from: "you",
+        ts: ts,
+        at: now,
+        text: text,
+        status: ""
+      });
+      added++;
+    });
+    if (added) {
+      save();
+      render();
+      el.chat.scrollTop = el.chat.scrollHeight;
+    }
+    return added;
+  }
+
+  function importInbox(silent) {
+    var app = nativeSms();
+    if (!app || typeof app.inbox !== "function") { if (!silent) openReply(); return; }
+    var num = (state.profile.phone || "").trim();
+    if (!num) { if (!silent) showToast("Isi nomor pasangan dulu di Atur nomor"); return; }
+    var raw = "error";
+    try { raw = String(app.inbox(num, 60)); } catch (err) { raw = "error"; }
+    if (raw === "noperm") {
+      if (!silent) { showToast("Izinkan akses baca SMS, lalu coba lagi"); try { app.ask(); } catch (e) { } }
+      return;
+    }
+    if (raw === "nonumber") { if (!silent) showToast("Isi nomor pasangan dulu di Atur nomor"); return; }
+    if (raw.charAt(0) !== "[") { if (!silent) { showToast("SMS masuk tidak bisa dibaca"); openReply(); } return; }
+    var list;
+    try { list = JSON.parse(raw); } catch (err) { return; }
+    var added = mergePartner(list);
+    if (!silent) showToast(added ? added + " SMS masuk ke chat" : "Belum ada SMS baru dari pasangan");
+  }
+
+  window.SisiInboxResume = function () { importInbox(true); };
+  window.SisiPermResult = function (ok) {
+    showToast(ok ? "Izin SMS diberikan — tekan kirim lagi" : "Izin SMS ditolak, pesan hanya tersalin");
+    if (ok) importInbox(true);
+  };
+
   /* ---------------- aksi pesan ---------------- */
 
   function openMsgSheet(m) {
@@ -745,6 +837,16 @@
   });
 
   $("btnReply").addEventListener("click", openReply);
+
+  if (nativeSms()) {
+    el.btnInbox.hidden = false;
+    $("btnInbox").addEventListener("click", function () { importInbox(false); });
+
+    var numLead = document.querySelector("#number .lead");
+    if (numLead) numLead.textContent = "Pesan yang kamu kirim langsung terkirim sebagai SMS dari aplikasi ini ke nomor pasangan — tanpa pindah aplikasi dan tanpa internet.";
+    var replyLead = document.querySelector("#reply .lead");
+    if (replyLead) replyLead.textContent = "SMS dari pasangan biasanya masuk otomatis ke chat ini. Kalau ada yang terlewat, tempel isinya di kotak ini — setiap baris jadi satu gelembung chat.";
+  }
   $("replyClose").addEventListener("click", function () { el.reply.hidden = true; });
   $("replyPaste").addEventListener("click", readClipboardInto);
   $("replyGo").addEventListener("click", function () {
@@ -882,6 +984,7 @@
     el.chat.scrollTop = el.chat.scrollHeight;
   }
   autosize();
+  if (nativeSms()) setTimeout(function () { importInbox(true); }, 700);
 })();
 </script>
 </body>
