@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#140d12">
-<meta name="description" content="Obrolan berdua tanpa internet: tersimpan di perangkat dan bisa dikirim langsung antar HP lewat jaringan lokal.">
-<title>Sisi Riyad — Obrolan Berdua</title>
+<meta name="description" content="Obrolan berdua lewat SMS: pesan langsung jadi SMS siap kirim, balasan pasangan ditempel dan tersusun jadi chat. Tanpa internet.">
+<title>Sisi Riyad — Obrolan Berdua lewat SMS</title>
 <style>
   :root{
     --bg:#140d12; --line:#2c1f28; --txt:#f7ebf1; --muted:#a98c9a;
@@ -38,7 +38,6 @@
     background:#231820;color:var(--txt);cursor:pointer;transition:background .15s,transform .1s}
   .icon-btn:hover{background:#2c1f28}
   .icon-btn:active{transform:scale(.95)}
-  .icon-btn.live{border-color:#3f7a5c;background:#1d2a22}
   .icon-btn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 
   .chat{flex:1;overflow-y:auto;padding:16px 16px 8px;display:flex;flex-direction:column;gap:4px;
@@ -55,27 +54,36 @@
   .me .bubble{background:linear-gradient(135deg,#f779ba,#e0568f);color:var(--ink);border-bottom-right-radius:6px;font-weight:450}
   .dia .bubble{background:#241a20;border:1px solid var(--line);border-bottom-left-radius:6px}
   .bubble time{display:block;margin-top:3px;font-size:10px;opacity:.62;text-align:right;letter-spacing:.3px}
-  .tick{margin-left:4px;letter-spacing:.5px}
-  .tick.pending{opacity:.55}
-  .tick.delivered{font-weight:700}
+  .tag{margin-left:5px;font-size:8.5px;letter-spacing:.7px;text-transform:uppercase;font-weight:700;opacity:.75}
 
   .empty{margin:auto;text-align:center;padding:32px 24px;color:var(--muted)}
   .empty .big{font-size:40px;margin-bottom:10px;opacity:.9}
   .empty h2{margin:0 0 6px;font-size:16px;color:var(--txt);font-weight:600}
   .empty p{margin:0;font-size:13px;line-height:1.6}
 
-  .composer{display:flex;align-items:flex-end;gap:9px;padding:10px 12px calc(12px + env(safe-area-inset-bottom)) 12px;
-    border-top:1px solid var(--line);background:rgba(20,13,18,.85);backdrop-filter:blur(14px)}
-  .as{flex:0 0 auto;height:42px;display:flex;align-items:center;gap:6px;padding:0 11px;border-radius:14px;
-    border:1px solid var(--line);background:#231820;color:var(--muted);font-size:12px;font-weight:600;
-    cursor:pointer;white-space:nowrap;max-width:34vw;overflow:hidden}
-  .as b{color:var(--rose);font-weight:650;overflow:hidden;text-overflow:ellipsis}
+  .smsbar{display:flex;gap:8px;padding:8px 12px 0;border-top:1px solid var(--line);
+    background:rgba(20,13,18,.85);backdrop-filter:blur(14px)}
+  .ghost{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;padding:9px 10px;border-radius:12px;
+    border:1px solid var(--line);background:#1f161d;color:var(--txt);font:inherit;font-size:12.5px;font-weight:600;
+    cursor:pointer;white-space:nowrap;overflow:hidden;transition:background .15s}
+  .ghost:hover{background:#2a1e26}
+  .ghost:active{transform:scale(.98)}
+  .ghost b{color:var(--rose);font-weight:650;overflow:hidden;text-overflow:ellipsis}
+  .ghost svg{width:15px;height:15px;flex:0 0 15px;stroke:currentColor;fill:none;stroke-width:1.9;
+    stroke-linecap:round;stroke-linejoin:round}
+
+  .composer{display:flex;align-items:flex-end;gap:9px;padding:8px 12px calc(12px + env(safe-area-inset-bottom)) 12px;
+    background:rgba(20,13,18,.85);backdrop-filter:blur(14px)}
+  .inputwrap{flex:1;min-width:0;position:relative}
   textarea{font-family:inherit}
-  #input{flex:1;min-height:42px;max-height:132px;resize:none;padding:11px 14px;border-radius:20px;border:1px solid var(--line);
-    background:#1d141a;color:var(--txt);font-size:15px;line-height:1.4;outline:none;transition:border-color .15s}
+  #input{width:100%;min-height:44px;max-height:132px;resize:none;padding:11px 14px 18px;border-radius:20px;
+    border:1px solid var(--line);background:#1d141a;color:var(--txt);font-size:15px;line-height:1.4;outline:none;
+    transition:border-color .15s;display:block}
   #input:focus{border-color:#4a3140}
   #input::placeholder{color:#7d6673}
-  .send{flex:0 0 42px;width:42px;height:42px;border:none;border-radius:50%;display:grid;place-items:center;
+  .seg{position:absolute;right:12px;bottom:5px;font-size:9.5px;letter-spacing:.3px;color:#7d6673;pointer-events:none}
+  .seg.over{color:#ffb3c7}
+  .send{flex:0 0 44px;width:44px;height:44px;border:none;border-radius:50%;display:grid;place-items:center;
     background:linear-gradient(135deg,#f779ba,#d84d86);color:#2a0d1a;cursor:pointer;
     box-shadow:0 6px 18px -8px rgba(244,114,182,.9);transition:transform .1s,opacity .15s}
   .send:active{transform:scale(.93)}
@@ -91,16 +99,12 @@
   @keyframes slide{from{transform:translateY(18px);opacity:.6}to{transform:none;opacity:1}}
   .sheet h2{margin:0 0 4px;font-size:17px;font-weight:650}
   .sheet .lead{margin:0 0 16px;font-size:12.5px;color:var(--muted);line-height:1.6}
-  .state{display:flex;align-items:center;gap:8px;margin:0 0 16px;padding:11px 13px;border-radius:13px;
-    background:#221820;border:1px solid var(--line);font-size:12.5px}
-  .state b{font-weight:650}
   .field{margin-bottom:12px}
   .field label{display:block;font-size:11.5px;letter-spacing:.4px;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
   .field input,.field textarea{width:100%;padding:11px 13px;border-radius:13px;border:1px solid var(--line);
-    background:#221820;color:var(--txt);font-size:13.5px;outline:none;line-height:1.45}
+    background:#221820;color:var(--txt);font-size:13.5px;outline:none;line-height:1.5}
   .field input:focus,.field textarea:focus{border-color:#4a3140}
-  .field textarea{resize:vertical;min-height:64px;word-break:break-all}
-  .field textarea[readonly]{color:#d9c2ce;background:#1d151b}
+  .field textarea{resize:vertical;min-height:120px;word-break:break-word}
   input[type="date"]{color-scheme:dark}
   .btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:12px 14px;margin-top:8px;
     border-radius:14px;border:1px solid var(--line);background:#241a21;color:var(--txt);
@@ -112,11 +116,10 @@
   .row{display:flex;gap:9px}
   .row .btn{margin-top:0}
   .hint{margin:14px 0 0;font-size:11.5px;color:#7d6673;line-height:1.65;text-align:center}
-  .divider{display:flex;align-items:center;gap:10px;margin:20px 0 14px;font-size:11px;text-transform:uppercase;
-    letter-spacing:.5px;color:var(--muted)}
-  .divider::before,.divider::after{content:"";height:1px;flex:1;background:var(--line)}
+  .quote{margin:0 0 14px;padding:11px 13px;border-radius:13px;background:#221820;border:1px solid var(--line);
+    font-size:13px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;max-height:120px;overflow-y:auto}
 
-  .toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translate(-50%,10px);
+  .toast{position:fixed;left:50%;bottom:calc(126px + env(safe-area-inset-bottom));transform:translate(-50%,10px);
     background:#2c1f28;border:1px solid #4a3140;color:var(--txt);font-size:12.5px;padding:9px 15px;border-radius:999px;
     opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:80;max-width:82vw;text-align:center}
   .toast.show{opacity:1;transform:translate(-50%,0)}
@@ -130,11 +133,8 @@
     </div>
     <div class="who">
       <h1 id="title">Sisi Riyad</h1>
-      <p><span class="dot" id="dot"></span><span id="subtitle">Luring · tersimpan di perangkat ini</span></p>
+      <p><span class="dot on" id="dot"></span><span id="subtitle">Lewat SMS · tanpa internet</span></p>
     </div>
-    <button class="icon-btn" id="btnConnect" type="button" aria-label="Sambungkan ke pasangan">
-      <svg viewBox="0 0 24 24"><path d="M9 15l6-6"/><path d="M11 6.5 13.5 4a4.2 4.2 0 0 1 6 6L17 12.5"/><path d="M13 17.5 10.5 20a4.2 4.2 0 0 1-6-6L7 11.5"/></svg>
-    </button>
     <button class="icon-btn" id="btnSettings" type="button" aria-label="Pengaturan">
       <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
     </button>
@@ -142,12 +142,23 @@
 
   <main class="chat" id="chat" aria-live="polite"></main>
 
-  <form class="composer" id="composer" autocomplete="off">
-    <button class="as" id="asBtn" type="button" title="Ganti siapa yang sedang menulis">
-      <span>tulis sebagai</span><b id="asName">Aku</b>
+  <div class="smsbar">
+    <button class="ghost" id="btnReply" type="button">
+      <svg viewBox="0 0 24 24"><path d="M3 10h11a5 5 0 0 1 5 5v4"/><path d="m7 6-4 4 4 4"/></svg>
+      Tempel balasan SMS
     </button>
-    <textarea id="input" rows="1" placeholder="Tulis pesan…" aria-label="Pesan"></textarea>
-    <button class="send" id="sendBtn" type="submit" aria-label="Kirim" disabled>
+    <button class="ghost" id="btnNumber" type="button">
+      <svg viewBox="0 0 24 24"><path d="M6 3h3l2 5-2 1a11 11 0 0 0 6 6l1-2 5 2v3a2 2 0 0 1-2 2A17 17 0 0 1 4 5a2 2 0 0 1 2-2z"/></svg>
+      <b id="numLabel">Atur nomor</b>
+    </button>
+  </div>
+
+  <form class="composer" id="composer" autocomplete="off">
+    <div class="inputwrap">
+      <textarea id="input" rows="1" placeholder="Tulis pesan — langsung jadi SMS…" aria-label="Pesan"></textarea>
+      <span class="seg" id="seg"></span>
+    </div>
+    <button class="send" id="sendBtn" type="submit" aria-label="Kirim lewat SMS" title="Kirim lewat SMS" disabled>
       <svg viewBox="0 0 24 24"><path d="M3.4 20.4 21 12 3.4 3.6 3.4 10l12 2-12 2z"/></svg>
     </button>
   </form>
@@ -155,42 +166,53 @@
 
 <input type="file" id="fileInput" accept=".json,application/json" hidden>
 
-<!-- Sambungkan -->
-<div class="overlay" id="connect" hidden>
-  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="connectTitle">
-    <h2 id="connectTitle">Kirim pesan tanpa internet</h2>
-    <p class="lead">Kedua HP harus tersambung ke Wi-Fi atau hotspot yang sama (tidak perlu ada internet). Pesan dikirim langsung antar HP, tanpa kuota dan tanpa server.</p>
-
-    <div class="state"><span class="dot" id="connDot"></span><span id="connState">Belum tersambung</span></div>
-
+<!-- Tempel balasan -->
+<div class="overlay" id="reply" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="replyTitle">
+    <h2 id="replyTitle">Tempel balasan SMS</h2>
+    <p class="lead">Buka aplikasi SMS, salin pesan dari pasanganmu, lalu tempel di kotak ini. Setiap baris menjadi satu gelembung chat. Kalau baris diawali jam (mis. <b>19:40</b>), jam itu dipakai sebagai waktu pesan.</p>
     <div class="field">
-      <label for="codeIn">1. Tempel kode dari pasanganmu</label>
-      <textarea id="codeIn" rows="3" placeholder="Tempel kode di sini…" spellcheck="false" autocapitalize="off"></textarea>
+      <textarea id="replyBox" rows="6" placeholder="Tempel SMS dari pasanganmu di sini…"></textarea>
     </div>
-    <button class="btn primary" id="codeGo" type="button">Proses kode</button>
-
-    <div class="field" style="margin-top:16px">
-      <label for="codeOut">2. Kode untuk pasanganmu</label>
-      <textarea id="codeOut" rows="3" readonly placeholder="Kode akan muncul di sini…" spellcheck="false"></textarea>
+    <button class="btn primary" id="replyGo" type="button">Masukkan ke chat</button>
+    <div class="row" style="margin-top:9px">
+      <button class="btn" id="replyPaste" type="button">Tempel dari papan klip</button>
+      <button class="btn" id="replyClose" type="button">Tutup</button>
     </div>
-    <button class="btn" id="codeCopy" type="button">
-      <svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 5H6a2 2 0 0 0-2 2v9"/></svg>
-      Salin kode
-    </button>
-    <button class="btn" id="inviteNew" type="button">Buat kode undangan baru</button>
-    <p class="hint">Kirim kode itu ke pasanganmu lewat SMS atau Bluetooth — hanya teks, tidak butuh internet. Kalau kamu menerima kode undangan, tempel di kotak nomor 1 lalu tekan Proses; kode balasan akan muncul di kotak nomor 2.</p>
+    <p class="hint">Balasan yang sama dalam 5 menit terakhir tidak akan dimasukkan dua kali.</p>
+  </div>
+</div>
 
-    <div class="divider">atau lewat SMS</div>
+<!-- Nomor pasangan -->
+<div class="overlay" id="number" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="numberTitle">
+    <h2 id="numberTitle">Nomor pasangan</h2>
+    <p class="lead">Saat kamu menekan kirim, aplikasi SMS HP-mu terbuka dengan pesan dan nomor ini sudah terisi. Kamu tinggal menekan kirim di sana.</p>
     <div class="field">
-      <label for="phoneInput">Nomor pasangan</label>
-      <input id="phoneInput" type="tel" inputmode="tel" placeholder="08xxxxxxxxxx" autocomplete="off">
+      <label for="phoneInput">Nomor HP pasangan</label>
+      <input id="phoneInput" type="tel" inputmode="tel" placeholder="08xxxxxxxxxx atau +62…" autocomplete="off">
     </div>
-    <button class="btn" id="btnSms" type="button">
+    <button class="btn primary" id="phoneSave" type="button">Simpan</button>
+    <button class="btn" id="phoneClose" type="button" style="margin-top:9px">Tutup</button>
+    <p class="hint">SMS memakai pulsa/sms paket biasa dan tetap sampai walau tidak ada internet, selama ada sinyal seluler.</p>
+  </div>
+</div>
+
+<!-- Aksi pesan -->
+<div class="overlay" id="msgSheet" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="msgTitle">
+    <h2 id="msgTitle">Pesan</h2>
+    <div class="quote" id="msgQuote"></div>
+    <button class="btn primary" id="msgSms" type="button">
       <svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-8 8H7l-4 3v-5.5A8 8 0 0 1 11 4h2a8 8 0 0 1 8 8z"/></svg>
-      Buka SMS dengan pesan terakhir
+      Kirim lewat SMS
     </button>
-
-    <button class="btn" id="connectClose" type="button" style="margin-top:14px">Tutup</button>
+    <button class="btn" id="msgCopy" type="button">
+      <svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 5H6a2 2 0 0 0-2 2v9"/></svg>
+      Salin teks
+    </button>
+    <button class="btn danger" id="msgDelete" type="button">Hapus pesan</button>
+    <button class="btn" id="msgClose" type="button" style="margin-top:9px">Tutup</button>
   </div>
 </div>
 
@@ -198,7 +220,7 @@
 <div class="overlay" id="settings" hidden>
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
     <h2 id="settingsTitle">Pengaturan</h2>
-    <p class="lead">Semua percakapan hanya ada di perangkat ini. Tidak ada server dan tidak ada akun.</p>
+    <p class="lead">Semua percakapan hanya ada di perangkat ini. Tidak ada server, tidak ada akun, tidak ada internet.</p>
 
     <div class="field">
       <label for="meInput">Namamu</label>
@@ -237,7 +259,7 @@
 <div class="overlay" id="setup" hidden>
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="setupTitle">
     <h2 id="setupTitle">Mulai obrolan berdua</h2>
-    <p class="lead">Isi nama kalian dulu. Aplikasi ini bekerja tanpa internet.</p>
+    <p class="lead">Pesan yang kamu tulis langsung menjadi SMS siap kirim ke pasanganmu. Isi nama kalian dulu.</p>
     <div class="field">
       <label for="setupMe">Namamu</label>
       <input id="setupMe" type="text" maxlength="24" placeholder="Aku">
@@ -247,11 +269,15 @@
       <input id="setupYou" type="text" maxlength="24" placeholder="Dia">
     </div>
     <div class="field">
+      <label for="setupPhone">Nomor HP pasangan (opsional)</label>
+      <input id="setupPhone" type="tel" inputmode="tel" maxlength="24" placeholder="08xxxxxxxxxx" autocomplete="off">
+    </div>
+    <div class="field">
       <label for="setupSince">Tanggal jadian (opsional)</label>
       <input id="setupSince" type="date">
     </div>
     <button class="btn primary" id="setupGo" type="button">Mulai</button>
-    <p class="hint">Untuk mengirim pesan antar HP: sambungkan keduanya ke Wi-Fi/hotspot yang sama, lalu tekan ikon 🔗 di atas.</p>
+    <p class="hint">Begitu balasan SMS dari pasanganmu datang, tekan <b>Tempel balasan SMS</b> lalu tempel isinya — pesan itu langsung tersusun di chat ini.</p>
   </div>
 </div>
 
@@ -263,25 +289,22 @@
 
   var KEY = "sisi-riyad-v1";
   var DAY = 86400000;
+  var DEDUPE_MS = 5 * 60 * 1000;
 
   var state = load();
-  var asWhom = "me";
   var toastTimer = null;
-
-  var peer = { pc: null, dc: null, role: null, connected: false };
+  var activeMsg = null;
 
   var $ = function (id) { return document.getElementById(id); };
 
   var el = {
     chat: $("chat"), title: $("title"), subtitle: $("subtitle"), dot: $("dot"),
-    composer: $("composer"), input: $("input"), sendBtn: $("sendBtn"),
-    asBtn: $("asBtn"), asName: $("asName"),
-    settings: $("settings"), setup: $("setup"), connect: $("connect"),
-    fileInput: $("fileInput"),
+    composer: $("composer"), input: $("input"), sendBtn: $("sendBtn"), seg: $("seg"),
+    settings: $("settings"), setup: $("setup"), reply: $("reply"), number: $("number"),
+    msgSheet: $("msgSheet"), fileInput: $("fileInput"),
     meInput: $("meInput"), youInput: $("youInput"), sinceInput: $("sinceInput"),
-    codeIn: $("codeIn"), codeOut: $("codeOut"),
-    connDot: $("connDot"), connState: $("connState"),
-    phoneInput: $("phoneInput"),
+    phoneInput: $("phoneInput"), numLabel: $("numLabel"),
+    replyBox: $("replyBox"), msgQuote: $("msgQuote"),
     toast: $("toast")
   };
 
@@ -358,7 +381,7 @@
     bubble.className = "bubble";
     bubble.setAttribute("role", "button");
     bubble.setAttribute("tabindex", "0");
-    bubble.title = "Tahan untuk menghapus";
+    bubble.title = "Tekan untuk kirim ulang atau hapus";
 
     var text = document.createElement("span");
     text.textContent = m.text;
@@ -366,34 +389,22 @@
     var time = document.createElement("time");
     time.textContent = timeLabel(m.ts);
 
-    if (m.from !== "you" && m.status) {
-      var tick = document.createElement("span");
-      tick.className = "tick " + (m.status === "delivered" ? "delivered" : "pending");
-      tick.textContent = m.status === "delivered" ? "\u2713\u2713" : (m.status === "sent" ? "\u2713" : "\u00b7");
-      tick.title = m.status === "delivered" ? "Sudah diterima pasangan" : (m.status === "sent" ? "Terkirim" : "Belum terkirim");
-      time.appendChild(tick);
+    if (m.from !== "you") {
+      var tag = document.createElement("span");
+      tag.className = "tag";
+      tag.textContent = "SMS";
+      time.appendChild(tag);
     }
 
     bubble.appendChild(text);
     bubble.appendChild(time);
 
-    var holdTimer = null;
-    var startHold = function () {
-      clearTimeout(holdTimer);
-      holdTimer = setTimeout(function () {
-        if (confirm("Hapus pesan ini?")) removeMessage(m.id);
-      }, 550);
-    };
-    var endHold = function () { clearTimeout(holdTimer); };
-
-    bubble.addEventListener("pointerdown", startHold);
-    bubble.addEventListener("pointerup", endHold);
-    bubble.addEventListener("pointercancel", endHold);
-    bubble.addEventListener("pointerleave", endHold);
+    var open = function () { openMsgSheet(m); };
+    bubble.addEventListener("click", open);
     bubble.addEventListener("keydown", function (e) {
       if (e.key === "Enter" || e.key === " ") {
         e.preventDefault();
-        if (confirm("Hapus pesan ini?")) removeMessage(m.id);
+        open();
       }
     });
 
@@ -410,7 +421,7 @@
     var h = document.createElement("h2");
     h.textContent = "Belum ada pesan";
     var p = document.createElement("p");
-    p.textContent = "Tulis pesan pertama. Untuk mengirimnya ke pasangan tanpa internet, sambungkan kedua HP ke Wi-Fi atau hotspot yang sama lewat ikon tautan di atas.";
+    p.textContent = "Tulis pesan pertama. Pesanmu langsung jadi SMS siap kirim — tekan kirim di aplikasi SMS, lalu tempel balasan pasanganmu lewat tombol di atas kolom tulis.";
     box.appendChild(big);
     box.appendChild(h);
     box.appendChild(p);
@@ -442,8 +453,7 @@
     }
 
     renderHeader();
-    renderAs();
-    renderConnection();
+    renderNumber();
     if (nearBottom) el.chat.scrollTop = el.chat.scrollHeight;
   }
 
@@ -457,75 +467,72 @@
         if (days > 0) bits.push("Bersama " + days + " hari");
       }
     }
-    bits.push(peer.connected ? "Tersambung langsung" : "Luring · tersimpan di perangkat");
+    bits.push("Lewat SMS · tanpa internet");
     el.subtitle.textContent = bits.join(" · ");
-    el.dot.className = "dot" + (peer.connected ? " on" : "");
-    $("btnConnect").className = "icon-btn" + (peer.connected ? " live" : "");
   }
 
-  function renderAs() {
-    var mine = asWhom !== "you";
-    el.asName.textContent = mine ? state.profile.me : state.profile.you;
-    el.asBtn.title = mine ? "Tekan untuk mencatat pesan dari " + state.profile.you : "Tekan untuk menulis sebagai dirimu";
-  }
-
-  function renderConnection() {
-    el.connDot.className = "dot" + (peer.connected ? " on" : "");
-    el.connState.innerHTML = "";
-    var label = document.createElement("b");
-    label.textContent = peer.connected ? "Tersambung" : "Belum tersambung";
-    var rest = document.createTextNode(peer.connected
-      ? " — pesan terkirim langsung, tanpa internet."
-      : " — ketik pesan tetap tersimpan, dikirim saat tersambung.");
-    el.connState.appendChild(label);
-    el.connState.appendChild(rest);
+  function renderNumber() {
+    var num = (state.profile.phone || "").trim();
+    el.numLabel.textContent = num || "Atur nomor";
+    el.numLabel.title = num ? "Nomor pasangan: " + num : "Isi nomor pasangan";
   }
 
   function showToast(text) {
     el.toast.textContent = text;
     el.toast.classList.add("show");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { el.toast.classList.remove("show"); }, 3000);
+    toastTimer = setTimeout(function () { el.toast.classList.remove("show"); }, 3200);
+  }
+
+  /* ---------------- SMS ---------------- */
+
+  function smsHref(body) {
+    var num = (state.profile.phone || "").trim();
+    var ios = /iPhone|iPad|iPod|Macintosh/i.test(navigator.userAgent);
+    var sep = ios ? "&body=" : "?body=";
+    return "sms:" + encodeURIComponent(num) + (body ? sep + encodeURIComponent(body) : "");
+  }
+
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).catch(function () { return false; });
+    }
+    return Promise.resolve(false);
+  }
+
+  function openSms(text) {
+    var body = String(text || "").trim();
+    if (!body) { showToast("Tulis dulu pesannya"); return; }
+    copyText(body);
+    var num = (state.profile.phone || "").trim();
+    try {
+      window.location.href = smsHref(body);
+    } catch (err) {
+      showToast("Aplikasi SMS tidak terbuka — pesan sudah tersalin, tempel di SMS.");
+      return;
+    }
+    showToast(num
+      ? "Tekan kirim di aplikasi SMS. Pesan juga tersalin."
+      : "Pilih nomor pasangan di aplikasi SMS. Pesan tersalin.");
   }
 
   /* ---------------- pesan ---------------- */
 
-  function addMessage(from, text) {
+  function addMessage(from, text, ts) {
     var body = String(text || "").trim().slice(0, 4000);
     if (!body) return null;
     var msg = {
       id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
       from: from === "you" ? "you" : "me",
-      ts: Date.now(),
+      ts: Number(ts) || Date.now(),
       text: body,
-      status: from === "you" ? "" : "pending"
+      status: from === "you" ? "" : "sms"
     };
     state.messages.push(msg);
     save();
     render();
     el.chat.scrollTop = el.chat.scrollHeight;
-    if (msg.from === "me") trySend(msg);
     return msg;
-  }
-
-  function trySend(msg) {
-    if (!peer.dc || peer.dc.readyState !== "open") return false;
-    try {
-      peer.dc.send(JSON.stringify({ t: "msg", m: { id: msg.id, ts: msg.ts, text: msg.text } }));
-      if (msg.status !== "delivered") msg.status = "sent";
-      save();
-      render();
-      return true;
-    } catch (err) {
-      return false;
-    }
-  }
-
-  function flushQueue() {
-    state.messages
-      .filter(function (m) { return m.from === "me" && m.status !== "delivered"; })
-      .slice(-80)
-      .forEach(function (m) { trySend(m); });
   }
 
   function removeMessage(id) {
@@ -535,241 +542,125 @@
     showToast("Pesan dihapus");
   }
 
-  function receiveMessage(m) {
-    if (!m || !m.id || typeof m.text !== "string") return;
-    var known = state.messages.some(function (x) { return x.id === m.id; });
-    if (!known) {
-      state.messages.push({
-        id: m.id,
-        from: "you",
-        ts: Number(m.ts) || Date.now(),
-        text: String(m.text).slice(0, 4000),
-        status: ""
-      });
-      save();
-      render();
-      el.chat.scrollTop = el.chat.scrollHeight;
-    }
-    dcSend({ t: "ack", id: m.id });
-  }
-
-  function markDelivered(id) {
-    var changed = false;
-    state.messages.forEach(function (m) {
-      if (m.id === id && m.status !== "delivered") { m.status = "delivered"; changed = true; }
-    });
-    if (changed) { save(); render(); }
-  }
-
   function submit() {
-    if (addMessage(asWhom, el.input.value)) {
-      el.input.value = "";
-      autosize();
-      el.sendBtn.disabled = true;
-      el.input.focus();
-    }
+    var text = el.input.value.trim();
+    if (!text) return;
+    addMessage("me", text);
+    el.input.value = "";
+    autosize();
+    el.sendBtn.disabled = true;
+    openSms(text);
+    el.input.focus();
   }
 
   function autosize() {
     el.input.style.height = "auto";
     el.input.style.height = Math.min(el.input.scrollHeight, 132) + "px";
     el.sendBtn.disabled = !el.input.value.trim();
+    updateSeg();
   }
 
-  /* ---------------- sambungan langsung (tanpa internet) ---------------- */
-
-  function rtcSupported() {
-    return typeof window.RTCPeerConnection === "function";
+  function updateSeg() {
+    var text = el.input.value;
+    if (!text.trim()) { el.seg.textContent = ""; el.seg.className = "seg"; return; }
+    var gsm = /^[A-Za-z0-9@\u00a3$\u00a5\u00e8\u00e9\u00f9\u00ec\u00f2\u00c7\n\r\u00d8\u00f8\u00c5\u00e5\u0394_\u03a6\u0393\u039b\u03a9\u03a0\u03a8\u03a3\u0398\u039e\u00c6\u00e6\u00df\u00c9 !"#\u00a4%&'()*+,\-./:;<=>?\u00a1\u00c4\u00d6\u00d1\u00dc\u00a7\u00bf\u00e4\u00f6\u00f1\u00fc\u00e0^{}\[\]~|]*$/;
+    var per = gsm.test(text) ? 160 : 70;
+    var parts = Math.ceil(text.length / per);
+    el.seg.textContent = parts + " SMS · " + text.length + "/" + per;
+    el.seg.className = "seg" + (parts > 1 ? " over" : "");
   }
 
-  function b64encode(bytes) {
-    var s = "";
-    for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
-    return btoa(s);
+  /* ---------------- balasan ---------------- */
+
+  function openReply() {
+    el.replyBox.value = "";
+    el.reply.hidden = false;
+    setTimeout(function () { el.replyBox.focus(); }, 80);
   }
 
-  function b64decode(str) {
-    var s = atob(str);
-    var out = new Uint8Array(s.length);
-    for (var i = 0; i < s.length; i++) out[i] = s.charCodeAt(i);
-    return out;
-  }
+  function parseReply(raw) {
+    var now = Date.now();
+    var lines = String(raw || "")
+      .split(/\r?\n/)
+      .map(function (line) {
+        return line.replace(/^[\s>\u00bb|]+/, "").trim();
+      })
+      .filter(function (line) { return line.length > 0; });
 
-  async function pack(obj) {
-    var bytes = new TextEncoder().encode(JSON.stringify(obj));
-    if (typeof CompressionStream !== "function") return "r" + b64encode(bytes);
-    var stream = new Blob([bytes]).stream().pipeThrough(new CompressionStream("deflate-raw"));
-    var buf = await new Response(stream).arrayBuffer();
-    return "z" + b64encode(new Uint8Array(buf));
-  }
+    var added = 0;
+    var skipped = 0;
 
-  async function unpack(text) {
-    var trimmed = String(text || "").replace(/\s+/g, "");
-    if (!trimmed) throw new Error("Kode kosong");
-    var tag = trimmed.charAt(0);
-    var bytes = b64decode(trimmed.slice(1));
-    if (tag === "r") return JSON.parse(new TextDecoder().decode(bytes));
-    if (tag !== "z") throw new Error("Kode tidak dikenal");
-    if (typeof DecompressionStream !== "function") throw new Error("Browser ini belum mendukung. Minta pasanganmu membuat kode ulang.");
-    var stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
-    var buf = await new Response(stream).arrayBuffer();
-    return JSON.parse(new TextDecoder().decode(buf));
-  }
+    lines.forEach(function (line, i) {
+      var text = line;
+      var ts = now + i;
 
-  function makePc() {
-    var pc = new RTCPeerConnection({ iceServers: [] });
-    pc.onconnectionstatechange = function () {
-      var s = pc.connectionState;
-      if (s === "connected") setConnected(true);
-      else if (s === "failed" || s === "disconnected" || s === "closed") setConnected(false);
-    };
-    peer.pc = pc;
-    return pc;
-  }
+      var clock = line.match(/^(\d{1,2})[.:](\d{2})\s*(?:[-–—:]|\s)\s*(.+)$/);
+      if (clock) {
+        var h = Number(clock[1]);
+        var mi = Number(clock[2]);
+        if (h < 24 && mi < 60) {
+          var d = new Date();
+          d.setHours(h, mi, 0, 0);
+          var t = d.getTime();
+          if (t > now + 60000) t -= DAY;
+          ts = t;
+          text = clock[3].trim();
+        }
+      }
 
-  function wireChannel(dc) {
-    peer.dc = dc;
-    dc.onopen = function () {
-      setConnected(true);
-      flushQueue();
-      showToast("Tersambung — pesan sekarang langsung terkirim");
-    };
-    dc.onclose = function () { setConnected(false); };
-    dc.onmessage = function (e) {
-      var msg;
-      try { msg = JSON.parse(e.data); } catch (err) { return; }
-      if (msg.t === "msg") receiveMessage(msg.m);
-      else if (msg.t === "ack") markDelivered(msg.id);
-    };
-  }
+      if (!text) return;
+      text = text.slice(0, 4000);
 
-  function dcSend(obj) {
-    if (!peer.dc || peer.dc.readyState !== "open") return false;
-    try { peer.dc.send(JSON.stringify(obj)); return true; } catch (err) { return false; }
-  }
-
-  function setConnected(on) {
-    peer.connected = !!on;
-    render();
-  }
-
-  function closePeer() {
-    try { if (peer.dc) peer.dc.close(); } catch (err) {}
-    try { if (peer.pc) peer.pc.close(); } catch (err) {}
-    peer.pc = null;
-    peer.dc = null;
-    peer.role = null;
-    setConnected(false);
-  }
-
-  function waitIce(pc) {
-    return new Promise(function (resolve) {
-      if (pc.iceGatheringState === "complete") return resolve();
-      var done = false;
-      var finish = function () {
-        if (done) return;
-        done = true;
-        resolve();
-      };
-      pc.addEventListener("icegatheringstatechange", function () {
-        if (pc.iceGatheringState === "complete") finish();
+      var dup = state.messages.some(function (m) {
+        return m.from === "you" && m.text === text && now - (Number(m.at) || m.ts) < DEDUPE_MS;
       });
-      setTimeout(finish, 3000);
+      if (dup) { skipped++; return; }
+
+      state.messages.push({
+        id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8) + i,
+        from: "you",
+        ts: ts,
+        at: now,
+        text: text,
+        status: ""
+      });
+      added++;
+    });
+
+    if (!added) {
+      showToast(skipped ? "Pesan itu sudah ada di chat" : "Tidak ada teks yang bisa dimasukkan");
+      return false;
+    }
+
+    save();
+    render();
+    el.chat.scrollTop = el.chat.scrollHeight;
+    showToast(added + " pesan dari pasangan masuk ke chat" + (skipped ? ", " + skipped + " dilewati" : ""));
+    return true;
+  }
+
+  function readClipboardInto() {
+    if (!(navigator.clipboard && navigator.clipboard.readText)) {
+      showToast("Tekan lama di kotak, lalu pilih Tempel");
+      el.replyBox.focus();
+      return;
+    }
+    navigator.clipboard.readText().then(function (text) {
+      if (!text || !text.trim()) { showToast("Papan klip kosong"); return; }
+      el.replyBox.value = text;
+      el.replyBox.focus();
+    }, function () {
+      showToast("Browser tidak mengizinkan — tekan lama di kotak, lalu Tempel");
+      el.replyBox.focus();
     });
   }
 
-  async function createInvite() {
-    if (!rtcSupported()) {
-      showToast("Browser ini tidak mendukung koneksi langsung");
-      return;
-    }
-    closePeer();
-    var pc = makePc();
-    peer.role = "host";
-    wireChannel(pc.createDataChannel("sisi", { ordered: true }));
-    await pc.setLocalDescription(await pc.createOffer());
-    await waitIce(pc);
-    el.codeOut.value = await pack({ t: "offer", sdp: pc.localDescription.sdp });
-    showToast("Kode undangan siap — kirim ke pasanganmu");
-  }
+  /* ---------------- aksi pesan ---------------- */
 
-  async function processCode() {
-    var text = el.codeIn.value;
-    if (!text.trim()) { showToast("Tempel dulu kode dari pasanganmu"); return; }
-    var data;
-    try {
-      data = await unpack(text);
-    } catch (err) {
-      showToast("Kode tidak terbaca — pastikan tersalin utuh");
-      return;
-    }
-
-    if (data.t === "offer") {
-      if (!rtcSupported()) { showToast("Browser ini tidak mendukung koneksi langsung"); return; }
-      closePeer();
-      var pc = makePc();
-      peer.role = "guest";
-      pc.ondatachannel = function (e) { wireChannel(e.channel); };
-      try {
-        await pc.setRemoteDescription({ type: "offer", sdp: data.sdp });
-        await pc.setLocalDescription(await pc.createAnswer());
-        await waitIce(pc);
-      } catch (err) {
-        showToast("Kode undangan tidak bisa dipakai");
-        return;
-      }
-      el.codeOut.value = await pack({ t: "answer", sdp: pc.localDescription.sdp });
-      el.codeIn.value = "";
-      showToast("Kirim kode balasan ke pasanganmu");
-      return;
-    }
-
-    if (data.t === "answer") {
-      if (!peer.pc) { showToast("Buat kode undangan dulu"); return; }
-      try {
-        await peer.pc.setRemoteDescription({ type: "answer", sdp: data.sdp });
-      } catch (err) {
-        showToast("Kode balasan tidak cocok");
-        return;
-      }
-      el.codeIn.value = "";
-      showToast("Menyambungkan…");
-      setTimeout(function () {
-        if (!peer.connected) {
-          showToast("Belum tersambung — pastikan kedua HP di Wi-Fi/hotspot yang sama");
-        }
-      }, 12000);
-      return;
-    }
-
-    showToast("Jenis kode tidak dikenal");
-  }
-
-  function copyCode() {
-    var text = el.codeOut.value;
-    if (!text) { showToast("Belum ada kode"); return; }
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(function () {
-        showToast("Kode disalin");
-      }, function () {
-        el.codeOut.select();
-        showToast("Tekan lama lalu salin kode");
-      });
-    } else {
-      el.codeOut.select();
-      try { document.execCommand("copy"); showToast("Kode disalin"); }
-      catch (err) { showToast("Tekan lama lalu salin kode"); }
-    }
-  }
-
-  function openSms() {
-    var last = state.messages.filter(function (m) { return m.from === "me"; }).pop();
-    var body = el.input.value.trim() || (last ? last.text : "");
-    var num = (state.profile.phone || "").trim();
-    var sep = /iPhone|iPad|iPod/i.test(navigator.userAgent) ? "&body=" : "?body=";
-    var href = "sms:" + encodeURIComponent(num) + (body ? sep + encodeURIComponent(body) : "");
-    window.location.href = href;
-    showToast(num ? "Membuka SMS ke " + num : "Membuka SMS — pilih nomor pasanganmu");
+  function openMsgSheet(m) {
+    activeMsg = m;
+    el.msgQuote.textContent = m.text;
+    el.msgSheet.hidden = false;
   }
 
   /* ---------------- ekspor / impor ---------------- */
@@ -853,40 +744,71 @@
     }
   });
 
-  el.asBtn.addEventListener("click", function () {
-    asWhom = asWhom === "me" ? "you" : "me";
-    renderAs();
-    el.input.focus();
+  $("btnReply").addEventListener("click", openReply);
+  $("replyClose").addEventListener("click", function () { el.reply.hidden = true; });
+  $("replyPaste").addEventListener("click", readClipboardInto);
+  $("replyGo").addEventListener("click", function () {
+    if (parseReply(el.replyBox.value)) {
+      el.replyBox.value = "";
+      el.reply.hidden = true;
+      el.input.focus();
+    }
   });
 
-  $("btnConnect").addEventListener("click", function () {
+  el.reply.addEventListener("click", function (e) {
+    if (e.target === el.reply) el.reply.hidden = true;
+  });
+
+  $("btnNumber").addEventListener("click", function () {
     el.phoneInput.value = state.profile.phone || "";
-    el.connect.hidden = false;
-    renderConnection();
+    el.number.hidden = false;
+    setTimeout(function () { el.phoneInput.focus(); }, 80);
   });
 
-  $("connectClose").addEventListener("click", function () {
-    el.connect.hidden = true;
-  });
-
-  el.connect.addEventListener("click", function (e) {
-    if (e.target === el.connect) el.connect.hidden = true;
-  });
-
-  $("inviteNew").addEventListener("click", function () {
-    createInvite().catch(function () { showToast("Gagal membuat kode"); });
-  });
-
-  $("codeGo").addEventListener("click", function () {
-    processCode().catch(function () { showToast("Kode tidak bisa diproses"); });
-  });
-
-  $("codeCopy").addEventListener("click", copyCode);
-  $("btnSms").addEventListener("click", openSms);
-
-  el.phoneInput.addEventListener("input", function () {
+  $("phoneSave").addEventListener("click", function () {
     state.profile.phone = el.phoneInput.value.trim().slice(0, 24);
     save();
+    renderNumber();
+    el.number.hidden = true;
+    showToast(state.profile.phone ? "Nomor disimpan" : "Nomor dikosongkan");
+  });
+
+  $("phoneClose").addEventListener("click", function () { el.number.hidden = true; });
+
+  el.number.addEventListener("click", function (e) {
+    if (e.target === el.number) el.number.hidden = true;
+  });
+
+  $("msgClose").addEventListener("click", function () {
+    el.msgSheet.hidden = true;
+    activeMsg = null;
+  });
+
+  el.msgSheet.addEventListener("click", function (e) {
+    if (e.target === el.msgSheet) { el.msgSheet.hidden = true; activeMsg = null; }
+  });
+
+  $("msgSms").addEventListener("click", function () {
+    if (!activeMsg) return;
+    var text = activeMsg.text;
+    el.msgSheet.hidden = true;
+    openSms(text);
+  });
+
+  $("msgCopy").addEventListener("click", function () {
+    if (!activeMsg) return;
+    copyText(activeMsg.text).then(function (ok) {
+      showToast(ok === false ? "Tekan lama pada pesan untuk menyalin" : "Teks disalin");
+    });
+    el.msgSheet.hidden = true;
+  });
+
+  $("msgDelete").addEventListener("click", function () {
+    if (!activeMsg) return;
+    var id = activeMsg.id;
+    el.msgSheet.hidden = true;
+    if (confirm("Hapus pesan ini?")) removeMessage(id);
+    activeMsg = null;
   });
 
   $("btnSettings").addEventListener("click", function () {
@@ -936,20 +858,18 @@
   $("setupGo").addEventListener("click", function () {
     state.profile.me = clean($("setupMe").value, "Aku");
     state.profile.you = clean($("setupYou").value, "Dia");
+    state.profile.phone = $("setupPhone").value.trim().slice(0, 24);
     state.profile.since = $("setupSince").value || "";
     save();
     el.setup.hidden = true;
     render();
     el.input.focus();
-    showToast("Siap. Selamat mengobrol berdua.");
+    showToast("Siap. Tulis pesan, lalu kirim lewat SMS.");
   });
 
   window.addEventListener("resize", function () {
     el.chat.scrollTop = el.chat.scrollHeight;
   });
-
-  window.addEventListener("online", renderHeader);
-  window.addEventListener("offline", renderHeader);
 
   /* ---------------- mulai ---------------- */
 
@@ -961,6 +881,7 @@
   } else {
     el.chat.scrollTop = el.chat.scrollHeight;
   }
+  autosize();
 })();
 </script>
 </body>

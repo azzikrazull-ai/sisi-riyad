@@ -1,39 +1,32 @@
 # Sisi Riyad
 
-Aplikasi obrolan berdua yang berjalan **tanpa internet**: chat tersimpan di perangkat, dan pesan bisa dikirim antar dua HP lewat jaringan lokal (Wi-Fi/hotspot) atau SMS.
+Obrolan berdua lewat **SMS**. Pesan yang kamu tulis langsung menjadi SMS siap kirim, dan balasan pasangan ditempel ke aplikasi supaya tersusun rapi sebagai chat. Tidak butuh internet, tidak butuh server, tidak butuh akun — hanya sinyal seluler untuk SMS.
 
 ## Cara pakai
 
-1. Unduh `index.html` (klik file di repo, lalu **Download raw**), atau kirim tautan ini ke pasanganmu.
-2. Buka filenya di browser (Chrome, Safari, Firefox) di HP. Tidak butuh kuota untuk membuka, membaca, dan menulis pesan.
-3. Isi namamu dan nama pasangan saat pertama kali dibuka.
+1. Unduh `index.html` (klik file di repo, lalu **Download raw**), kirim ke pasanganmu, atau buka langsung di browser HP (Chrome/Safari/Firefox).
+2. Saat pertama dibuka, isi namamu, nama pasangan, dan nomor HP pasangan.
+3. Tulis pesan → tekan tombol kirim. Aplikasi SMS HP terbuka dengan **nomor dan isi pesan sudah terisi**; tinggal tekan kirim di sana. Pesan itu juga tercatat di chat dengan tanda **SMS**.
+4. Saat balasan masuk, buka aplikasi SMS → salin balasannya → kembali ke aplikasi ini → tekan **Tempel balasan SMS** → tempel → **Masukkan ke chat**. Balasan muncul di sisi pasangan.
 
-## Tiga cara pesan sampai ke pasangan
+## Kenapa SMS
 
-**1. Langsung antar HP (tanpa internet, tanpa kuota)**
-Kedua HP tersambung ke Wi-Fi atau hotspot yang sama (hotspot dari salah satu HP juga boleh, tidak perlu ada internet).
+SMS berjalan di jaringan seluler, bukan internet. Jadi pesan tetap sampai walaupun tidak ada kuota, Wi-Fi, atau data sama sekali — asal ada sinyal. Inilah satu-satunya jalur yang bisa diandalkan saat kedua HP berjauhan dan tidak ada internet.
 
-- HP A: tekan ikon 🔗 → **Buat kode undangan baru** → **Salin kode**.
-- Kirim kode itu ke HP B lewat SMS atau Bluetooth (isinya teks, bukan internet).
-- HP B: ikon 🔗 → tempel kode di kotak **1** → **Proses kode** → kode balasan muncul di kotak **2** → kirim balik ke HP A.
-- HP A: tempel kode balasan → **Proses kode**. Status berubah jadi **Tersambung**.
+## Yang tersedia di aplikasi
 
-Setelah tersambung, pesan terkirim seketika antar HP (`✓` terkirim, `✓✓` diterima). Kalau belum tersambung, pesan tetap tersimpan dan otomatis dikirim begitu sambungan terbentuk.
-
-**2. SMS (butuh sinyal, tanpa data)**
-Ikon 🔗 → isi nomor pasangan → **Buka SMS dengan pesan terakhir**. Aplikasi SMS bawaan HP terbuka dengan isi pesan sudah terisi. Ini satu-satunya jalur yang tetap bekerja walaupun kedua HP berjauhan dan tidak ada internet.
-
-**3. Tukar file chat**
-**Ekspor chat** menghasilkan satu file `.sisi.json`. Kirim ke pasangan, dia menekan **Impor chat** — pesan tergabung tanpa duplikat. Cocok untuk arsip atau saat hanya sesekali bertukar kabar.
-
-## Fitur lain
-
-- Tombol **tulis sebagai** untuk mencatat pesan dari sisi pasangan (berguna kalau chat dipakai di satu HP bersama).
-- Tahan sebuah pesan untuk menghapusnya.
-- Pengaturan: nama, nama pasangan, tanggal jadian (menampilkan "Bersama N hari"), nomor pasangan untuk SMS.
+- **Kirim lewat SMS** — tombol kirim di kolom tulis. Pesan otomatis disalin ke papan klip juga, jadi kalau aplikasi SMS gagal terbuka kamu tinggal menempelkannya.
+- **Penghitung SMS** — kecil di sudut kolom tulis, menunjukkan pesan akan jadi berapa SMS (160 huruf untuk teks biasa, 70 untuk huruf non-Latin/emoji).
+- **Tempel balasan SMS** — setiap baris yang ditempel menjadi satu gelembung chat. Baris yang diawali jam (mis. `19:40 halo`) memakai jam itu sebagai waktu pesan. Balasan yang sama dalam 5 menit terakhir tidak dimasukkan dua kali.
+- **Tempel dari papan klip** — mengisi kotak balasan dengan isi papan klip.
+- **Tekan sebuah pesan** untuk mengirim ulang lewat SMS, menyalin teksnya, atau menghapusnya.
+- **Atur nomor** — nomor pasangan bisa diubah kapan saja lewat tombol di atas kolom tulis.
+- **Ekspor/Impor chat** — satu file `.sisi.json` sebagai cadangan, atau untuk menggabungkan riwayat tanpa duplikat.
+- **Pengaturan** — nama, nama pasangan, tanggal jadian (menampilkan "Bersama N hari").
 
 ## Batasan yang perlu diketahui
 
-- Pesan langsung antar HP hanya bekerja kalau kedua HP berada di jaringan lokal yang sama. Kalau kalian berjauhan dan tidak ada internet sama sekali, tidak ada aplikasi yang bisa mengirim pesan — jalur yang tersedia hanya SMS (butuh sinyal seluler).
+- SMS memakai pulsa atau paket SMS biasa, dan butuh sinyal seluler. Tanpa sinyal sama sekali, tidak ada aplikasi yang bisa mengirim pesan.
+- Balasan tidak masuk otomatis: aplikasi ini tidak bisa membaca kotak masuk SMS browser. Alurnya salin → tempel, dan itu memang disengaja supaya tetap berjalan tanpa izin dan tanpa internet.
 - Data tersimpan di browser (localStorage). Menghapus data situs/browser akan menghapus riwayat chat, jadi ekspor dulu sebagai cadangan.
 - File ini tidak memuat kode pihak ketiga, tidak ada iklan, tidak ada pelacakan, dan tidak ada permintaan jaringan ke server mana pun.
