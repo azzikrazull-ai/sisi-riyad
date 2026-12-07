@@ -27,6 +27,8 @@ Chat berdua lewat **SMS**, di dalam aplikasi sendiri. Pesan yang kamu tulis lang
 
 `index.html` tetap bisa dibuka langsung di browser HP. Karena halaman web tidak boleh mengirim SMS sendiri, di versi ini tombol kirim membuka aplikasi SMS dengan nomor dan isi pesan sudah terisi (pesan juga disalin ke papan klip). Balasan ditempel lewat **Tempel balasan SMS**. Cocok kalau tidak mau memasang APK.
 
+Aplikasi ini juga bisa dipasang dari browser sebagai PWA: buka `index.html`, lalu ketuk ikon **Pasang aplikasi** di header (Chrome/Edge Android). Lihat `pasang.html` untuk panduan pemasangan APK dan troubleshooting Play Protect.
+
 ## Batasan yang perlu diketahui
 
 - SMS memakai pulsa atau paket SMS dan butuh sinyal seluler. Tanpa sinyal sama sekali, tidak ada aplikasi yang bisa mengirim pesan.
