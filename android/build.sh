@@ -18,8 +18,13 @@ OUT="build"
 rm -rf "$OUT"
 mkdir -p "$OUT/gen" "$OUT/classes" "$OUT/dex" assets
 
-# Tampilan aplikasi diambil dari index.html di root repo (satu sumber).
+# Tampilan aplikasi diambil dari index.html di root repo (satu sumber),
+# lalu disesuaikan untuk APK: chat disimpan lewat penyimpanan Android.
 cp ../index.html assets/index.html
+python3 tools/patch_assets.py assets/index.html
+
+# Ikon launcher PNG dibuat ulang tiap build (tanpa pustaka luar).
+python3 tools/make_icons.py
 
 echo "== aapt2 compile res =="
 "$BT/aapt2" compile --dir res -o "$OUT/res.zip"
@@ -34,8 +39,8 @@ echo "== aapt2 link =="
   --java "$OUT/gen" \
   --min-sdk-version 23 \
   --target-sdk-version 34 \
-  --version-code 1 \
-  --version-name 1.0
+  --version-code 2 \
+  --version-name 1.1
 
 echo "== javac =="
 javac -encoding UTF-8 -source 8 -target 8 -bootclasspath "$PLATFORM" \
