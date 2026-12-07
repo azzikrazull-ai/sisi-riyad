@@ -124,6 +124,11 @@
     opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:80;max-width:82vw;text-align:center}
   .toast.show{opacity:1;transform:translate(-50%,0)}
 </style>
+<link rel="manifest" href="./manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Sisi Riyad">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
 </head>
 <body>
 <div class="app">
@@ -135,6 +140,9 @@
       <h1 id="title">Sisi Riyad</h1>
       <p><span class="dot on" id="dot"></span><span id="subtitle">Lewat SMS · tanpa internet</span></p>
     </div>
+    <button class="icon-btn" id="btnInstall" type="button" aria-label="Pasang aplikasi" hidden>
+      <svg viewBox="0 0 24 24"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 21h14"/></svg>
+    </button>
     <button class="icon-btn" id="btnSettings" type="button" aria-label="Pengaturan">
       <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
     </button>
@@ -985,6 +993,34 @@
   }
   autosize();
   if (nativeSms()) setTimeout(function () { importInbox(true); }, 700);
+
+  // PWA: daftarkan service worker supaya aplikasi bisa dipasang dari browser.
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", function () {
+      navigator.serviceWorker.register("./sw.js").catch(function () {});
+    });
+  }
+
+  // PWA: tampilkan tombol "Pasang aplikasi" kalau browser mengizinkan.
+  var deferredInstall = null;
+  var btnInstall = $("btnInstall");
+  window.addEventListener("beforeinstallprompt", function (e) {
+    e.preventDefault();
+    deferredInstall = e;
+    if (btnInstall) btnInstall.hidden = false;
+  });
+  if (btnInstall) btnInstall.addEventListener("click", function () {
+    if (!deferredInstall) return;
+    deferredInstall.prompt();
+    deferredInstall.userChoice.then(function () {
+      deferredInstall = null;
+      if (btnInstall) btnInstall.hidden = true;
+    });
+  });
+  window.addEventListener("appinstalled", function () {
+    deferredInstall = null;
+    if (btnInstall) btnInstall.hidden = true;
+  });
 })();
 </script>
 </body>
